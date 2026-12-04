@@ -17,4 +17,6 @@ struct Draft: Codable {
     var mode = "None"
     var text = ""
     var bookmark: Data?
+    var script: String?
+    var scriptEnabled: Bool?
 }

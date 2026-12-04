@@ -10,6 +10,7 @@ struct ResultData {
 enum Runner {
     static func send(_ prepared: Prepared) async throws -> ResultData {
         defer { prepared.release() }
+        try Task.checkCancellation()
         var request = prepared.request
         if let file = prepared.file { request.httpBodyStream = InputStream(url: file) }
         let session = URLSession(configuration: .ephemeral)

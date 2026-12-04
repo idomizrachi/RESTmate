@@ -8,7 +8,9 @@ final class RequestSession {
     var selected: UUID?
     var draft = Draft()
     var shown: UUID?
-    private(set) var error: String?
+    private var saveError: String?
+    private var sendErrors: [UUID: String] = [:]
+    var error: String? { saveError ?? selected.flatMap { sendErrors[$0] } }
     private var tasks: [UUID: Task<Void, Never>] = [:]
 
     var isSending: Bool {
@@ -18,12 +20,14 @@ final class RequestSession {
 
     func newRequest() {
         selected = nil
+        saveError = nil
         draft = Draft()
         shown = nil
     }
 
     func load(_ item: SavedRequest?) -> Bool {
         shown = nil
+        saveError = nil
         guard let item, var value = try? JSONDecoder().decode(Draft.self, from: item.data) else { return false }
         for index in value.headers.indices {
             if let key = value.headers[index].secretID {
@@ -55,10 +59,10 @@ final class RequestSession {
             item.updated = Date()
             try context.save()
             selected = item.id
-            error = nil
+            saveError = nil
             return item.id
         } catch {
-            self.error = error.localizedDescription
+            saveError = error.localizedDescription
             return nil
         }
     }
@@ -82,24 +86,38 @@ final class RequestSession {
             draft.bookmark = try url.bookmarkData(options: [.withSecurityScope],
                                                   includingResourceValuesForKeys: nil, relativeTo: nil)
         } catch {
-            self.error = error.localizedDescription
+            saveError = error.localizedDescription
         }
     }
 
     func send(_ existing: SavedRequest?, in context: ModelContext, folderID: UUID? = nil) {
         guard !isSending, let id = save(existing, in: context, folderID: folderID) else { return }
-        do {
-            let prepared = try Builder.prepare(draft)
-            let run = Run(requestID: id, snapshot: prepared.snapshot)
-            context.insert(run)
+        let template = draft
+        sendErrors[id] = nil
+        tasks[id] = Task {
+            defer { tasks[id] = nil }
             do {
-                try context.save()
-            } catch {
-                prepared.release()
-                throw error
-            }
-            shown = nil
-            tasks[id] = Task {
+                let prepared: Prepared
+                if template.scriptEnabled == true {
+                    let output = try await ScriptWorker.evaluate(template.script ?? "")
+                    try Task.checkCancellation()
+                    let injection = try ScriptInjection.apply(output, to: template)
+                    prepared = try Builder.prepare(injection.draft, generatedHeaders: injection.generatedHeaders,
+                                                   generatedBody: injection.generatedBody)
+                } else {
+                    try Task.checkCancellation()
+                    prepared = try Builder.prepare(template)
+                }
+                let run = Run(requestID: id, snapshot: prepared.snapshot)
+                context.insert(run)
+                do {
+                    try context.save()
+                } catch {
+                    context.delete(run)
+                    prepared.release()
+                    throw error
+                }
+                if selected == id { shown = nil }
                 do {
                     let result = try await Runner.send(prepared)
                     run.status = result.status
@@ -112,15 +130,12 @@ final class RequestSession {
                 }
                 run.duration = Date().timeIntervalSince(run.started)
                 run.pending = false
-                do {
-                    try context.save()
-                } catch {
-                    self.error = error.localizedDescription
-                }
-                tasks[id] = nil
+                try context.save()
+            } catch is CancellationError {
+                return
+            } catch {
+                sendErrors[id] = error.localizedDescription
             }
-        } catch {
-            self.error = error.localizedDescription
         }
     }
 
@@ -136,7 +151,7 @@ final class RequestSession {
             try context.save()
             if removesShownRun { shown = nil }
         } catch {
-            self.error = error.localizedDescription
+            saveError = error.localizedDescription
         }
     }
 }

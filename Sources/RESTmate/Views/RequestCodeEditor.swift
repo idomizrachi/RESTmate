@@ -6,6 +6,7 @@ struct RequestCodeEditor: NSViewRepresentable {
     @Binding var text: String
     let json: Bool
     let editable: Bool
+    var accessibilityName = "Request body"
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -33,7 +34,7 @@ struct RequestCodeEditor: NSViewRepresentable {
         paragraph.minimumLineHeight = 20
         paragraph.maximumLineHeight = 20
         editor.defaultParagraphStyle = paragraph
-        editor.setAccessibilityLabel("Request body")
+        editor.setAccessibilityLabel(accessibilityName)
         scroll.documentView = editor
         let gutter = LineNumberRuler(scrollView: scroll, orientation: .verticalRuler)
         gutter.clientView = editor

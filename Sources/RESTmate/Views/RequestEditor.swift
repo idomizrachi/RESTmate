@@ -11,6 +11,7 @@ struct RequestEditor<Response: View>: View {
     let send: () -> Void
     let cancel: () -> Void
     let response: Response
+    @State private var showingScript = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -42,9 +43,10 @@ struct RequestEditor<Response: View>: View {
                     } else if draft.mode != "None" {
                         editableCode
                     }
-                    if draft.mode == "JSON", !bodyDisabled, let issue = jsonError {
+                    if draft.mode == "JSON", !bodyDisabled, draft.scriptEnabled != true, let issue = jsonError {
                         Text(issue).foregroundStyle(.red).font(.caption)
                     }
+                    scriptEditor
                     if let error { Text(error).foregroundStyle(.red) }
                 }
                 .padding(14)
@@ -97,6 +99,35 @@ struct RequestEditor<Response: View>: View {
                     .padding(.vertical, 4)
                     .background(WorkspaceColors.panel, in: RoundedRectangle(cornerRadius: 6))
             }
+        }
+    }
+
+    private var scriptEditor: some View {
+        DisclosureGroup(isExpanded: $showingScript) {
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle("Run before sending", isOn: Binding(
+                    get: { draft.scriptEnabled == true },
+                    set: { draft.scriptEnabled = $0 }
+                ))
+                RequestCodeEditor(text: Binding(
+                    get: { draft.script ?? "" },
+                    set: { draft.script = $0 }
+                ), json: false, editable: true, accessibilityName: "Pre-request JavaScript")
+                    .frame(height: 110)
+                    .background(WorkspaceColors.panel.opacity(0.4))
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(WorkspaceColors.border).allowsHitTesting(false))
+                Text(#"variables.set("timestamp", new Date().toISOString())"#)
+                    .font(.system(.caption, design: .monospaced))
+                    .textSelection(.enabled)
+                Text("Use {{timestamp}} in a header value or body string.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.top, 8)
+        } label: {
+            Text(draft.scriptEnabled == true ? "Pre-request Script (On)" : "Pre-request Script")
+                .font(.headline)
         }
     }
 

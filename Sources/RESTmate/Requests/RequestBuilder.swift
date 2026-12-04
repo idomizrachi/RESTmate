@@ -36,7 +36,7 @@ enum Builder {
         }
         return url
     }
-    static func prepare(_ draft: Draft) throws -> Prepared {
+    static func prepare(_ draft: Draft, generatedHeaders: Set<UUID> = [], generatedBody: Bool = false) throws -> Prepared {
         let endpoint = try url(draft)
         var request = URLRequest(url: endpoint)
         request.httpMethod = draft.method
@@ -53,7 +53,7 @@ enum Builder {
                 throw Failure("Invalid header name or line break in header value")
             }
             request.setValue(header.value, forHTTPHeaderField: header.name)
-            lines.append("\(header.name): \(header.sensitive ? "[redacted]" : header.value)")
+            lines.append("\(header.name): \((header.sensitive || generatedHeaders.contains(header.id)) ? "[redacted]" : header.value)")
         }
 
         var bodyPreview = ""
@@ -71,8 +71,10 @@ enum Builder {
                     request.setValue(contentType, forHTTPHeaderField: "Content-Type")
                 }
                 let limit = 32_768
-                bodyPreview = String(decoding: data.prefix(limit), as: UTF8.self)
-                if data.count > limit { bodyPreview += "\n[Preview truncated]" }
+                if !generatedBody {
+                    bodyPreview = String(decoding: data.prefix(limit), as: UTF8.self)
+                    if data.count > limit { bodyPreview += "\n[Preview truncated]" }
+                }
                 lines.append("Body: \(draft.mode), \(data.count) bytes")
             case "File":
                 guard let bookmark = draft.bookmark else { throw Failure("Choose an upload file") }

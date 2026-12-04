@@ -2,6 +2,17 @@ import SwiftData
 import SwiftUI
 
 @main
+enum EntryPoint {
+    @MainActor
+    static func main() {
+        if Array(CommandLine.arguments.dropFirst()) == ["--pre-request-script"] {
+            ScriptWorker.run()
+        } else {
+            RESTmateApp.main()
+        }
+    }
+}
+
 struct RESTmateApp: App {
     @AppStorage("darkMode") private var darkMode = false
     private let container: ModelContainer
