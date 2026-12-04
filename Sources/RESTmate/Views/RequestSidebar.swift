@@ -123,7 +123,6 @@ struct RequestSidebar: View {
                 }
             }
         }
-        .frame(width: max(224, typography.size(194)))
         .background(WorkspaceColors.sidebar)
         .alert(editingFolder == nil ? "New Folder" : "Rename Folder", isPresented: $namingFolder) {
             TextField("Folder name", text: $folderName)

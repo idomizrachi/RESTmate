@@ -18,12 +18,15 @@ struct CodeBlock: View {
     @Environment(\.colorScheme) private var colorScheme
     let text: String
     let json: Bool
-    let maxHeight: CGFloat
+    let maxHeight: CGFloat?
     var minHeight: CGFloat = 0
     var historyColors = false
 
     var body: some View {
-        let lineCount = text.prefix(4096).utf8.reduce(1) { $1 == 10 ? $0 + 1 : $0 }
+        let height = maxHeight.map { maximum in
+            let lineCount = text.prefix(4096).utf8.reduce(1) { $1 == 10 ? $0 + 1 : $0 }
+            return min(maximum, max(minHeight, CGFloat(lineCount) * typography.size(20) + 16))
+        }
         ScrollView([.vertical, .horizontal]) {
             HStack(alignment: .top, spacing: 0) {
                 lineNumbers(for: text, typography: typography)
@@ -38,7 +41,7 @@ struct CodeBlock: View {
                     .textSelection(.enabled)
             }
         }
-        .frame(height: min(maxHeight, max(minHeight, CGFloat(lineCount) * typography.size(20) + 16)))
+        .frame(height: height)
         .background(WorkspaceColors.panel.opacity(0.6))
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(WorkspaceColors.border).allowsHitTesting(false))

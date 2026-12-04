@@ -12,6 +12,7 @@ struct RequestEditor<Response: View>: View {
     let send: () -> Void
     let cancel: () -> Void
     let response: Response
+    @AppStorage("responsePaneHeight") private var responseHeight = 0.0
     @State private var showingScript = false
 
     var body: some View {
@@ -37,31 +38,40 @@ struct RequestEditor<Response: View>: View {
             .frame(minHeight: 44)
             .background(WorkspaceColors.panel)
             Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    endpoint
-                    Text("Headers").font(typography.font(.headline))
-                    HeaderTable(headers: $draft.headers, selectedHeader: $selectedHeader)
-                    Text("Body").font(typography.font(.headline))
-                    SegmentedControl(["None", "Text", "JSON", "File"], selection: $draft.mode)
-                        .frame(width: 360)
-                        .disabled(bodyDisabled)
-                    if draft.mode == "File" {
-                        Button(draft.bookmark == nil ? "Choose File…" : "Replace File…") { chooseFile() }
+            ResizablePane(
+                edge: .bottom,
+                name: "Response height",
+                preferredSize: $responseHeight,
+                defaultSize: max(220, typography.size(160)),
+                minimumSize: max(155, typography.size(125)),
+                minimumRemainingSize: max(225, typography.size(185))
+            ) {
+                response
+            } remaining: {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        endpoint
+                        Text("Headers").font(typography.font(.headline))
+                        HeaderTable(headers: $draft.headers, selectedHeader: $selectedHeader)
+                        Text("Body").font(typography.font(.headline))
+                        SegmentedControl(["None", "Text", "JSON", "File"], selection: $draft.mode)
+                            .frame(width: 360)
                             .disabled(bodyDisabled)
-                    } else if draft.mode != "None" {
-                        editableCode
+                        if draft.mode == "File" {
+                            Button(draft.bookmark == nil ? "Choose File…" : "Replace File…") { chooseFile() }
+                                .disabled(bodyDisabled)
+                        } else if draft.mode != "None" {
+                            editableCode
+                        }
+                        if draft.mode == "JSON", !bodyDisabled, draft.scriptEnabled != true, let issue = jsonError {
+                            Text(issue).foregroundStyle(.red).font(typography.font(.caption))
+                        }
+                        scriptEditor
+                        if let error { Text(error).foregroundStyle(.red) }
                     }
-                    if draft.mode == "JSON", !bodyDisabled, draft.scriptEnabled != true, let issue = jsonError {
-                        Text(issue).foregroundStyle(.red).font(typography.font(.caption))
-                    }
-                    scriptEditor
-                    if let error { Text(error).foregroundStyle(.red) }
+                    .padding(14)
                 }
-                .padding(14)
             }
-            Divider()
-            response
         }
         .background(Color(nsColor: .textBackgroundColor))
     }

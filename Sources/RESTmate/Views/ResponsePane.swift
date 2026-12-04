@@ -36,13 +36,14 @@ struct ResponsePane: View {
                         Text("Truncated preview · first 1 MiB only").foregroundStyle(.orange)
                     }
                     CodeBlock(text: responseTab == "Headers" ? run.headers : display(run, formatted: responseTab == "Response"),
-                              json: responseTab == "Response", maxHeight: 150, minHeight: 101)
+                              json: responseTab == "Response", maxHeight: nil)
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 7)
                 .padding(.bottom, 20)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(WorkspaceColors.panel)
     }
 }
