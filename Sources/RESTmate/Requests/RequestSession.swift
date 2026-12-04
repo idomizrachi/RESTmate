@@ -1,0 +1,142 @@
+import AppKit
+import Observation
+import SwiftData
+
+@MainActor
+@Observable
+final class RequestSession {
+    var selected: UUID?
+    var draft = Draft()
+    var shown: UUID?
+    private(set) var error: String?
+    private var tasks: [UUID: Task<Void, Never>] = [:]
+
+    var isSending: Bool {
+        guard let selected else { return false }
+        return tasks[selected] != nil
+    }
+
+    func newRequest() {
+        selected = nil
+        draft = Draft()
+        shown = nil
+    }
+
+    func load(_ item: SavedRequest?) -> Bool {
+        shown = nil
+        guard let item, var value = try? JSONDecoder().decode(Draft.self, from: item.data) else { return false }
+        for index in value.headers.indices {
+            if let key = value.headers[index].secretID {
+                value.headers[index].value = Secrets.get(key)
+            }
+        }
+        draft = value
+        return true
+    }
+
+    @discardableResult
+    func save(_ existing: SavedRequest?, in context: ModelContext, folderID: UUID? = nil) -> UUID? {
+        do {
+            var stored = draft
+            for index in stored.headers.indices where stored.headers[index].sensitive {
+                let key = stored.headers[index].secretID ?? UUID().uuidString
+                try Secrets.put(stored.headers[index].value, id: key)
+                stored.headers[index].value = ""
+                stored.headers[index].secretID = key
+                draft.headers[index].secretID = key
+            }
+            let data = try JSONEncoder().encode(stored)
+            let item = existing ?? SavedRequest(data: data)
+            if existing == nil {
+                item.folderID = folderID
+                context.insert(item)
+            }
+            item.data = data
+            item.updated = Date()
+            try context.save()
+            selected = item.id
+            error = nil
+            return item.id
+        } catch {
+            self.error = error.localizedDescription
+            return nil
+        }
+    }
+
+    func duplicate(in context: ModelContext, folderID: UUID?) {
+        draft.name = "Copy of \(draft.name)"
+        for index in draft.headers.indices {
+            draft.headers[index].id = UUID()
+            draft.headers[index].secretID = nil
+        }
+        selected = nil
+        shown = nil
+        save(nil, in: context, folderID: folderID)
+    }
+
+    func chooseFile() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            draft.bookmark = try url.bookmarkData(options: [.withSecurityScope],
+                                                  includingResourceValuesForKeys: nil, relativeTo: nil)
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    func send(_ existing: SavedRequest?, in context: ModelContext) {
+        guard !isSending, let id = save(existing, in: context) else { return }
+        do {
+            let prepared = try Builder.prepare(draft)
+            let run = Run(requestID: id, snapshot: prepared.snapshot)
+            context.insert(run)
+            do {
+                try context.save()
+            } catch {
+                prepared.release()
+                throw error
+            }
+            shown = nil
+            tasks[id] = Task {
+                do {
+                    let result = try await Runner.send(prepared)
+                    run.status = result.status
+                    run.headers = result.headers
+                    run.bytes = result.bytes
+                    run.preview = result.preview
+                    run.truncated = result.bytes > result.preview.count
+                } catch {
+                    run.error = error.localizedDescription
+                }
+                run.duration = Date().timeIntervalSince(run.started)
+                run.pending = false
+                do {
+                    try context.save()
+                } catch {
+                    self.error = error.localizedDescription
+                }
+                tasks[id] = nil
+            }
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    func cancel() {
+        guard let selected else { return }
+        tasks[selected]?.cancel()
+    }
+
+    func clear(_ runs: [Run], in context: ModelContext) {
+        let removesShownRun = runs.contains { $0.id == shown }
+        for run in runs { context.delete(run) }
+        do {
+            try context.save()
+            if removesShownRun { shown = nil }
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}

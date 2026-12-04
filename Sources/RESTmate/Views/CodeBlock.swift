@@ -1,0 +1,42 @@
+import SwiftUI
+
+private func lineNumbers(for text: String) -> some View {
+    let count = text.utf8.reduce(1) { $1 == 10 ? $0 + 1 : $0 }
+    return Text((1...count).map(String.init).joined(separator: "\n"))
+        .font(.system(size: 14, design: .monospaced))
+        .lineSpacing(3)
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.trailing)
+        .padding(.vertical, 8)
+        .frame(minWidth: 40, maxHeight: .infinity, alignment: .top)
+        .background(WorkspaceColors.sidebar.opacity(0.32))
+        .accessibilityHidden(true)
+}
+
+struct CodeBlock: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let text: String
+    let json: Bool
+    let maxHeight: CGFloat
+    var minHeight: CGFloat = 0
+    var historyColors = false
+
+    var body: some View {
+        let lineCount = text.prefix(4096).utf8.reduce(1) { $1 == 10 ? $0 + 1 : $0 }
+        return ScrollView([.vertical, .horizontal]) {
+            HStack(alignment: .top, spacing: 0) {
+                lineNumbers(for: text)
+                Divider()
+                Text(json ? JSONHighlighting.highlight(text, historyColors: historyColors, colorScheme: colorScheme) : AttributedString(text))
+                    .font(.system(size: 14, design: .monospaced))
+                    .lineSpacing(3)
+                    .padding(8)
+                    .textSelection(.enabled)
+            }
+        }
+        .frame(height: min(maxHeight, max(minHeight, CGFloat(lineCount) * 20 + 16)))
+        .background(WorkspaceColors.panel.opacity(0.6))
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(WorkspaceColors.border).allowsHitTesting(false))
+    }
+}
