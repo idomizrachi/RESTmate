@@ -23,11 +23,14 @@ struct CodeBlock: View {
 
     var body: some View {
         let lineCount = text.prefix(4096).utf8.reduce(1) { $1 == 10 ? $0 + 1 : $0 }
-        return ScrollView([.vertical, .horizontal]) {
+        ScrollView([.vertical, .horizontal]) {
             HStack(alignment: .top, spacing: 0) {
                 lineNumbers(for: text)
                 Divider()
-                Text(json ? JSONHighlighting.highlight(text, historyColors: historyColors, colorScheme: colorScheme) : AttributedString(text))
+                let content = json
+                    ? JSONHighlighting.highlight(text, historyColors: historyColors, colorScheme: colorScheme)
+                    : AttributedString(text)
+                Text(content)
                     .font(.system(size: 14, design: .monospaced))
                     .lineSpacing(3)
                     .padding(8)

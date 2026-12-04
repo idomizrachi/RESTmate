@@ -86,8 +86,8 @@ final class RequestSession {
         }
     }
 
-    func send(_ existing: SavedRequest?, in context: ModelContext) {
-        guard !isSending, let id = save(existing, in: context) else { return }
+    func send(_ existing: SavedRequest?, in context: ModelContext, folderID: UUID? = nil) {
+        guard !isSending, let id = save(existing, in: context, folderID: folderID) else { return }
         do {
             let prepared = try Builder.prepare(draft)
             let run = Run(requestID: id, snapshot: prepared.snapshot)

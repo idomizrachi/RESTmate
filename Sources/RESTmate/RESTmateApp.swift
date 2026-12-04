@@ -30,13 +30,11 @@ struct RESTmateApp: App {
         .defaultSize(width: 1050, height: 700)
 
         Settings {
-            Form {
-                Toggle("Dark Mode", isOn: $darkMode)
-                    .toggleStyle(.switch)
-            }
-            .formStyle(.grouped)
-            .frame(width: 360)
-            .preferredColorScheme(darkMode ? .dark : .light)
+            Toggle("Dark Mode", isOn: $darkMode)
+                .toggleStyle(.switch)
+                .frame(width: 320)
+                .padding(20)
+                .preferredColorScheme(darkMode ? .dark : .light)
         }
         .windowResizability(.contentSize)
     }

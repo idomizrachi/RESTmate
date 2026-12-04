@@ -6,7 +6,7 @@ enum WorkspaceColors {
     static let border = Color.gray.opacity(0.32)
     static let panel = adaptive(light: (0.97, 0.97, 0.98), dark: (0.15, 0.15, 0.18))
     static let sidebar = adaptive(light: (0.91, 0.91, 0.95), dark: (0.19, 0.19, 0.23))
-    static let methodAccent = adaptive(light: (0.25, 0.25, 0.85), dark: (0.67, 0.68, 1))
+    static let accentForeground = adaptive(light: (0.25, 0.25, 0.85), dark: (0.67, 0.68, 1))
     static let success = adaptive(light: (0.04, 0.4, 0.1), dark: (0.48, 0.84, 0.55))
     static let selectedBadgeFill = adaptive(light: (0.89, 0.89, 0.97), dark: (0.18, 0.18, 0.23))
     static let gutter = adaptiveNSColor(light: (0.95, 0.95, 0.97), dark: (0.18, 0.18, 0.21))
@@ -82,7 +82,7 @@ struct TintedBadge: View {
 func methodColor(_ method: String) -> Color {
     switch method {
     case "GET": .green
-    case "POST": WorkspaceColors.methodAccent
+    case "POST": WorkspaceColors.accentForeground
     case "PATCH": .purple
     case "DELETE": .red
     default: .secondary

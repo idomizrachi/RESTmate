@@ -11,14 +11,17 @@ struct Workspace: View {
     @State private var responseTab = "Response"
     @State private var viewingHistory = false
     @State private var confirmClear = false
+    @State private var newRequestFolderID: UUID?
 
     private var selectedRequest: SavedRequest? { requests.first { $0.id == session.selected } }
+    private var draftFolderID: UUID? { folders.first { $0.id == newRequestFolderID }?.id }
     private var history: [Run] { runs.filter { $0.requestID == session.selected } }
 
     var body: some View {
         @Bindable var session = session
         HStack(spacing: 0) {
-            RequestSidebar(requests: requests, folders: folders, selected: $session.selected, viewingHistory: viewingHistory) {
+            RequestSidebar(requests: requests, folders: folders, selected: $session.selected, viewingHistory: viewingHistory) { folderID in
+                newRequestFolderID = folderID
                 session.newRequest()
                 selectedHeader = nil
                 viewingHistory = false
@@ -40,10 +43,10 @@ struct Workspace: View {
                     selectedHeader: $selectedHeader,
                     isSending: session.isSending,
                     error: session.error,
-                    save: { session.save(selectedRequest, in: context) },
-                    duplicate: { session.duplicate(in: context, folderID: selectedRequest?.folderID) },
+                    save: { session.save(selectedRequest, in: context, folderID: draftFolderID) },
+                    duplicate: { session.duplicate(in: context, folderID: selectedRequest?.folderID ?? draftFolderID) },
                     chooseFile: session.chooseFile,
-                    send: { session.send(selectedRequest, in: context) },
+                    send: { session.send(selectedRequest, in: context, folderID: draftFolderID) },
                     cancel: session.cancel,
                     response: ResponsePane(run: history.first, responseTab: $responseTab) {
                         session.shown = nil
@@ -55,6 +58,7 @@ struct Workspace: View {
         .tint(WorkspaceColors.accent)
         .preferredColorScheme(.light)
         .onChange(of: session.selected) { _, _ in
+            if session.selected != nil { newRequestFolderID = nil }
             if session.load(selectedRequest) { selectedHeader = nil }
         }
         .confirmationDialog(
