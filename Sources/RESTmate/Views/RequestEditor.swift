@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct RequestEditor<Response: View>: View {
+    @Environment(\.appTypography) private var typography
     @Binding var draft: Draft
     @Binding var selectedHeader: UUID?
     let isSending: Bool
@@ -19,21 +20,29 @@ struct RequestEditor<Response: View>: View {
                 Image(systemName: "doc")
                 TextField("Name", text: $draft.name)
                     .textFieldStyle(.plain)
-                    .font(.title3.weight(.semibold))
-                Button("Save", systemImage: "square.and.arrow.down") { save() }.keyboardShortcut("s")
-                Button("Duplicate", systemImage: "plus.square.on.square") { duplicate() }.keyboardShortcut("d")
+                    .font(typography.font(.title3, weight: .semibold))
+                Button(action: save) {
+                    Label("Save", systemImage: "square.and.arrow.down")
+                        .foregroundStyle(.primary)
+                }
+                .keyboardShortcut("s")
+                Button(action: duplicate) {
+                    Label("Duplicate", systemImage: "plus.square.on.square")
+                        .foregroundStyle(.primary)
+                }
+                .keyboardShortcut("d")
             }
             .controlSize(.large)
             .padding(.horizontal, 14)
-            .frame(height: 44)
+            .frame(minHeight: 44)
             .background(WorkspaceColors.panel)
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     endpoint
-                    Text("Headers").font(.headline)
+                    Text("Headers").font(typography.font(.headline))
                     HeaderTable(headers: $draft.headers, selectedHeader: $selectedHeader)
-                    Text("Body").font(.headline)
+                    Text("Body").font(typography.font(.headline))
                     SegmentedControl(["None", "Text", "JSON", "File"], selection: $draft.mode)
                         .frame(width: 360)
                         .disabled(bodyDisabled)
@@ -44,7 +53,7 @@ struct RequestEditor<Response: View>: View {
                         editableCode
                     }
                     if draft.mode == "JSON", !bodyDisabled, draft.scriptEnabled != true, let issue = jsonError {
-                        Text(issue).foregroundStyle(.red).font(.caption)
+                        Text(issue).foregroundStyle(.red).font(typography.font(.caption))
                     }
                     scriptEditor
                     if let error { Text(error).foregroundStyle(.red) }
@@ -64,13 +73,24 @@ struct RequestEditor<Response: View>: View {
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading) {
                     Text("Method")
-                    Picker("Method", selection: $draft.method) {
-                        ForEach(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], id: \.self) { Text($0) }
+                    if typography.percent == AppTypography.standard {
+                        methodPicker
+                            .labelsHidden()
+                            .foregroundStyle(methodColor(draft.method))
+                    } else {
+                        Menu {
+                            methodPicker.pickerStyle(.inline)
+                        } label: {
+                            Text(draft.method)
+                                .font(typography.font(.body))
+                                .foregroundStyle(methodColor(draft.method))
+                        }
+                        .menuStyle(.borderedButton)
+                        .accessibilityLabel("Method")
+                        .accessibilityValue(draft.method)
                     }
-                    .labelsHidden()
-                    .foregroundStyle(methodColor(draft.method))
                 }
-                .frame(width: 110)
+                .frame(width: max(110, typography.size(90)))
                 VStack(alignment: .leading) {
                     Text("Host")
                     TextField("Host", text: $draft.origin)
@@ -91,7 +111,7 @@ struct RequestEditor<Response: View>: View {
             HStack {
                 Text("Resolved URL:").foregroundStyle(.secondary)
                 Text((try? Builder.url(draft).absoluteString) ?? "Invalid endpoint")
-                    .font(.system(.body, design: .monospaced))
+                    .font(typography.font(.body, design: .monospaced))
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .textSelection(.enabled)
@@ -99,6 +119,12 @@ struct RequestEditor<Response: View>: View {
                     .padding(.vertical, 4)
                     .background(WorkspaceColors.panel, in: RoundedRectangle(cornerRadius: 6))
             }
+        }
+    }
+
+    private var methodPicker: some View {
+        Picker("Method", selection: $draft.method) {
+            ForEach(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], id: \.self) { Text($0) }
         }
     }
 
@@ -118,16 +144,16 @@ struct RequestEditor<Response: View>: View {
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(WorkspaceColors.border).allowsHitTesting(false))
                 Text(#"variables.set("timestamp", new Date().toISOString())"#)
-                    .font(.system(.caption, design: .monospaced))
+                    .font(typography.font(.caption, design: .monospaced))
                     .textSelection(.enabled)
                 Text("Use {{timestamp}} in a header value or body string.")
-                    .font(.caption)
+                    .font(typography.font(.caption))
                     .foregroundStyle(.secondary)
             }
             .padding(.top, 8)
         } label: {
             Text(draft.scriptEnabled == true ? "Pre-request Script (On)" : "Pre-request Script")
-                .font(.headline)
+                .font(typography.font(.headline))
         }
     }
 

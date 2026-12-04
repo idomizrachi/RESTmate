@@ -1,15 +1,19 @@
 import SwiftUI
 
 struct HeaderTable: View {
+    @Environment(\.appTypography) private var typography
     @Binding var headers: [Header]
     @Binding var selectedHeader: UUID?
+
+    private var enabledWidth: CGFloat { max(74, typography.size(58)) }
+    private var rowHeight: CGFloat { max(28, typography.size(22)) }
 
     var body: some View {
         GeometryReader { geometry in
             let nameWidth = geometry.size.width * 0.31
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
-                    Text("Enabled").frame(width: 74)
+                    Text("Enabled").frame(width: enabledWidth)
                     Divider()
                     Text("Name").padding(.horizontal, 12).frame(width: nameWidth, alignment: .leading)
                     Divider()
@@ -17,7 +21,7 @@ struct HeaderTable: View {
                     Spacer()
                 }
                 .fontWeight(.medium)
-                .frame(height: 28)
+                .frame(height: rowHeight)
                 .background(WorkspaceColors.sidebar.opacity(0.7))
                 Divider()
                 ScrollView {
@@ -27,7 +31,7 @@ struct HeaderTable: View {
                                 Toggle("Enabled", isOn: $header.enabled)
                                     .labelsHidden()
                                     .toggleStyle(.checkbox)
-                                    .frame(width: 74)
+                                    .frame(width: enabledWidth)
                                 Divider()
                                 TextField("Header name", text: $header.name, onEditingChanged: { if $0 { selectedHeader = header.id } })
                                     .padding(.horizontal, 12)
@@ -37,11 +41,11 @@ struct HeaderTable: View {
                                     if header.sensitive { SecureField("Value", text: $header.value) }
                                     else { TextField("Value", text: $header.value, onEditingChanged: { if $0 { selectedHeader = header.id } }) }
                                 }
-                                .font(.system(.body, design: .monospaced))
+                                .font(typography.font(.body, design: .monospaced))
                                 .padding(.horizontal, 12)
                             }
                             .textFieldStyle(.plain)
-                            .frame(height: 28)
+                            .frame(height: rowHeight)
                             .background(selectedHeader == header.id ? WorkspaceColors.accent.opacity(0.09) : .clear)
                             .contentShape(Rectangle())
                             .simultaneousGesture(TapGesture().onEnded { selectedHeader = header.id })
@@ -68,7 +72,7 @@ struct HeaderTable: View {
                 .background(WorkspaceColors.panel)
             }
         }
-        .frame(height: 61 + CGFloat(min(headers.count, 4)) * 29)
+        .frame(height: 33 + rowHeight + CGFloat(min(headers.count, 4)) * (rowHeight + 1))
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(WorkspaceColors.border).allowsHitTesting(false))
     }

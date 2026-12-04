@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ResponsePane: View {
+    @Environment(\.appTypography) private var typography
     let run: Run?
     @Binding var responseTab: String
     let openHistory: () -> Void
@@ -30,7 +31,7 @@ struct ResponsePane: View {
                     SegmentedControl(tabs, selection: $responseTab) { tab in
                         tab == "Headers" ? "Headers (\(run.headers.split(separator: "\n").count))" : tab
                     }
-                    .frame(width: 272)
+                    .frame(width: max(272, typography.size(240)))
                     if run.truncated && responseTab != "Headers" {
                         Text("Truncated preview · first 1 MiB only").foregroundStyle(.orange)
                     }

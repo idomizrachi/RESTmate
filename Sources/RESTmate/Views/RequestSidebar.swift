@@ -29,6 +29,7 @@ private extension View {
 }
 
 struct RequestSidebar: View {
+    @Environment(\.appTypography) private var typography
     @Environment(\.modelContext) private var context
     let requests: [SavedRequest]
     let folders: [RequestFolder]
@@ -57,18 +58,18 @@ struct RequestSidebar: View {
             if viewingHistory {
                 HStack(spacing: 10) {
                     Image(systemName: "chevron.left.forwardslash.chevron.right")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(typography.font(16, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(width: 32, height: 32)
                         .background(WorkspaceColors.accent, in: RoundedRectangle(cornerRadius: 8))
                         .accessibilityHidden(true)
-                    Text("RESTmate").font(.title3.bold())
+                    Text("RESTmate").font(typography.font(.title3, weight: .bold))
                 }
                 .padding(.horizontal, 16)
                 .frame(height: 48)
             }
             HStack(spacing: 12) {
-                Text("Saved Requests").font(.system(size: 15, weight: .semibold))
+                Text("Saved Requests").font(typography.font(15, weight: .semibold))
                 Spacer(minLength: 0)
                 Button { promptForFolder() } label: {
                     Image(systemName: "folder.badge.plus")
@@ -99,7 +100,7 @@ struct RequestSidebar: View {
                     }
                     if !folders.isEmpty {
                         Text("Ungrouped")
-                            .font(.caption.weight(.semibold))
+                            .font(typography.font(.caption, weight: .semibold))
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(8)
@@ -122,7 +123,7 @@ struct RequestSidebar: View {
                 }
             }
         }
-        .frame(width: 224)
+        .frame(width: max(224, typography.size(194)))
         .background(WorkspaceColors.sidebar)
         .alert(editingFolder == nil ? "New Folder" : "Rename Folder", isPresented: $namingFolder) {
             TextField("Folder name", text: $folderName)
@@ -229,7 +230,7 @@ struct RequestSidebar: View {
         return HStack(spacing: 8) {
             TintedBadge(drag.draft.method, color: methodColor(drag.draft.method))
             Text(drag.draft.name)
-                .font(.system(size: 13, weight: .medium))
+                .font(typography.font(13, weight: .medium))
                 .lineLimit(1)
         }
         .padding(.horizontal, 8)
@@ -357,6 +358,7 @@ private struct DropHighlight: ViewModifier {
 }
 
 private struct FolderRow: View {
+    @Environment(\.appTypography) private var typography
     let folder: RequestFolder
     let targeted: Bool
     let toggle: () -> Void
@@ -368,12 +370,12 @@ private struct FolderRow: View {
         Button(action: toggle) {
             HStack(spacing: 8) {
                 Image(systemName: folder.collapsed ? "chevron.right" : "chevron.down")
-                    .font(.caption)
+                    .font(typography.font(.caption))
                     .frame(width: 10)
                     .accessibilityHidden(true)
                 Image(systemName: "folder")
                     .accessibilityHidden(true)
-                Text(folder.name).font(.system(size: 15, weight: .medium)).lineLimit(1)
+                Text(folder.name).font(typography.font(15, weight: .medium)).lineLimit(1)
                 Spacer(minLength: 0)
             }
             .padding(8)
@@ -391,6 +393,7 @@ private struct FolderRow: View {
 }
 
 private struct RequestRow<Drag: Gesture, MoveMenu: View>: View {
+    @Environment(\.appTypography) private var typography
     let value: Draft
     let active: Bool
     let viewingHistory: Bool
@@ -407,7 +410,7 @@ private struct RequestRow<Drag: Gesture, MoveMenu: View>: View {
                 HStack(spacing: 12) {
                     TintedBadge(value.method, color: methodColor(value.method),
                                 fill: viewingHistory && active ? WorkspaceColors.selectedBadgeFill : nil)
-                    Text(value.name).font(.system(size: 15)).lineLimit(1)
+                    Text(value.name).font(typography.font(15)).lineLimit(1)
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

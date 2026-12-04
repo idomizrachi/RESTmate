@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ResponseHistory: View {
+    @Environment(\.appTypography) private var typography
     let requestName: String
     let history: [Run]
     let isSending: Bool
@@ -16,7 +17,7 @@ struct ResponseHistory: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("\(requestName) history").font(.title.weight(.bold))
+                Text("\(requestName) history").font(typography.font(.title, weight: .bold))
                 Spacer()
                 Button("Clear History…", action: confirmClear).disabled(history.isEmpty || isSending)
                 Button("Done", action: close).buttonStyle(PrimaryButtonStyle())
@@ -52,21 +53,21 @@ struct ResponseHistory: View {
                     }
                     .padding(5)
                 }
-                .frame(width: 220)
+                .frame(width: max(220, typography.size(172)))
                 Divider()
                 if let run = current {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 20) {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
-                                    statusBadge(run, showReason: false).font(.system(size: 24, weight: .bold))
+                                    statusBadge(run, showReason: false).font(typography.font(24, weight: .bold))
                                     Text(run.status.map(statusReason) ?? (run.pending ? "Sending…" : "Request failed"))
-                                        .font(.system(size: 22, weight: .bold))
+                                        .font(typography.font(22, weight: .bold))
                                     Spacer()
                                     Label(duration(run), systemImage: "clock").foregroundStyle(.secondary)
                                 }
                                 Text(run.started, format: .dateTime.hour().minute().second())
-                                    .font(.system(size: 16))
+                                    .font(typography.font(16))
                                     .foregroundStyle(.secondary)
                                     .monospacedDigit()
                             }
@@ -82,15 +83,15 @@ struct ResponseHistory: View {
                             if !details.isEmpty || !run.headers.isEmpty {
                                 DisclosureGroup("Headers and request details") {
                                     if !details.isEmpty {
-                                        Text("Request").font(.headline)
+                                        Text("Request").font(typography.font(.headline))
                                         CodeBlock(text: details, json: false, maxHeight: 150)
                                     }
                                     if !run.headers.isEmpty {
-                                        Text("Response").font(.headline)
+                                        Text("Response").font(typography.font(.headline))
                                         CodeBlock(text: run.headers, json: false, maxHeight: 180)
                                     }
                                 }
-                                .font(.callout)
+                                .font(typography.font(.callout))
                                 .foregroundStyle(.secondary)
                             }
                         }
@@ -121,7 +122,7 @@ struct ResponseHistory: View {
             if endpoint.count == 2 {
                 HStack {
                     TintedBadge(endpoint[0], color: methodColor(endpoint[0]))
-                    Text(endpoint[1]).font(.system(size: 16, design: .monospaced)).textSelection(.enabled)
+                    Text(endpoint[1]).font(typography.font(16, design: .monospaced)).textSelection(.enabled)
                 }
             }
             if !body.isEmpty {
@@ -150,6 +151,7 @@ struct ResponseHistory: View {
 }
 
 private struct HistoryCard<Content: View>: View {
+    @Environment(\.appTypography) private var typography
     let title: String
     let copy: String
     let content: Content
@@ -162,7 +164,7 @@ private struct HistoryCard<Content: View>: View {
                     expanded.toggle()
                 } label: {
                     Label(title, systemImage: expanded ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(typography.font(17, weight: .semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                 }

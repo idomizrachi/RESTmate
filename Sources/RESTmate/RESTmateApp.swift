@@ -15,6 +15,8 @@ enum EntryPoint {
 
 struct RESTmateApp: App {
     @AppStorage("darkMode") private var darkMode = false
+    @AppStorage("fontSizePercent") private var fontSizePercent = AppTypography.standard
+    private var typography: AppTypography { AppTypography(percent: fontSizePercent) }
     private let container: ModelContainer
 
     init() {
@@ -31,20 +33,42 @@ struct RESTmateApp: App {
         }
     }
 
+    private func changeFontSize(by step: Int) {
+        fontSizePercent = AppTypography(percent: typography.percent + step).percent
+    }
+
     var body: some Scene {
         WindowGroup {
             Workspace()
+                .environment(\.appTypography, typography)
+                .font(typography.bodyFont)
                 .preferredColorScheme(darkMode ? .dark : .light)
                 .modelContainer(container)
                 .frame(minWidth: 950, minHeight: 700)
         }
         .defaultSize(width: 1050, height: 700)
 
+        .commands {
+            CommandMenu("View") {
+                Button("Increase Font Size") { changeFontSize(by: AppTypography.step) }
+                    .keyboardShortcut("+", modifiers: .command)
+                    .disabled(typography.percent == AppTypography.maximum)
+                Button("Decrease Font Size") { changeFontSize(by: -AppTypography.step) }
+                    .keyboardShortcut("-", modifiers: .command)
+                    .disabled(typography.percent == AppTypography.minimum)
+                Button("Reset Font Size") { fontSizePercent = AppTypography.standard }
+                    .keyboardShortcut("0", modifiers: .command)
+                    .disabled(typography.percent == AppTypography.standard)
+            }
+        }
+
         Settings {
             Toggle("Dark Mode", isOn: $darkMode)
                 .toggleStyle(.switch)
                 .frame(width: 320)
                 .padding(20)
+                .environment(\.appTypography, typography)
+                .font(typography.bodyFont)
                 .preferredColorScheme(darkMode ? .dark : .light)
         }
         .windowResizability(.contentSize)
