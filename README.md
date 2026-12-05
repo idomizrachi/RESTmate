@@ -2,6 +2,18 @@
 
 RESTmate is a local-first REST client for macOS 14 and later. It uses SwiftUI and SwiftData and has no third-party dependencies.
 
+## Screenshots
+
+The screenshots use sample requests and responses.
+
+### Request editor and response
+
+![RESTmate request editor showing a saved POST request, its headers and JSON body, and a formatted 201 response](docs/screenshots/request-editor.jpg)
+
+### Response history
+
+![RESTmate response history showing previous runs, a request snapshot, and a formatted response body](docs/screenshots/response-history.jpg)
+
 ## Build and run
 
 Open `RESTmate.xcodeproj` in Xcode 16 or later, select the **RESTmate** scheme and **My Mac**, then press ⌘R.
@@ -17,12 +29,37 @@ The script builds a release app bundle with identifier `local.RESTmate` and sign
 
 ## Work with requests
 
-- Press ⌘N for a new draft, ⌘S to save, ⌘D to duplicate, and ⌘Return to send. Sending saves the draft first. Use **Cancel** to stop an active send.
-- Create folders in the sidebar to group saved requests. Drag requests to reorder them or move them between folders. Removing a folder moves its requests to **Ungrouped**.
-- Use text, JSON, or a file for the request body. GET and HEAD retain the body draft and send no body. File uploads use security-scoped bookmarks.
-- Mark sensitive headers to store their values in Keychain and redact them from request snapshots.
-- Open **History** in the response pane to inspect previous runs, delete individual runs, or clear the selected request’s history. Each run stores up to 1 MiB of the response body and counts the full streamed response. Pending runs are marked interrupted on the next launch.
-- Use ⌘+, ⌘−, and ⌘0 to increase, decrease, or reset the app’s font size.
+### Build and send
+
+- Choose **GET**, **HEAD**, **POST**, **PUT**, **PATCH**, **DELETE**, or **OPTIONS**. Enter an HTTP or HTTPS origin in **Host** and a slash-prefixed path with an optional query in **Path**. Check the combined address in **Resolved URL**.
+- Use **+** and **−** to add and remove headers. Toggle a header off to keep it in the draft and omit it from the send. RESTmate masks Authorization, Cookie, Proxy-Authorization, and Set-Cookie values in the editor, stores them in Keychain, and redacts them from request snapshots.
+- Choose **None**, **Text**, **JSON**, or **File** for the body. The JSON editor shows syntax highlighting and validation. RESTmate adds the appropriate content type for text and JSON unless you supply an enabled **Content-Type** header. Use **Choose File…** or **Replace File…** to stream a file as the request body. RESTmate remembers the file using a security-scoped bookmark. GET and HEAD keep the body draft and send without a body.
+- Use **Send** to save the draft and run the request. Use **Cancel** to stop an active send.
+
+### Save and organize
+
+- Name a request, then choose **Save** to keep it in **Saved Requests**. Use **Duplicate** to save a separate copy of the current draft.
+- Create folders with the folder-plus button. Click a folder to expand or collapse it. Its context menu lets you create a request in the folder, rename it, or remove the folder and move its requests to **Ungrouped**.
+- Drag requests to reorder them or move them between folders. The request context menu also offers **Move Up**, **Move Down**, and **Move to Folder**.
+
+### Inspect responses and history
+
+- The response pane shows the HTTP status or run outcome, elapsed time, and total response size. Switch between **Response** for formatted JSON or text, **Headers** for response headers, and **Raw** for the original text preview. Binary responses show a byte count.
+- RESTmate streams the response and keeps up to the first 1 MiB of its body. The preview indicates when it was truncated.
+- Open **History** to browse runs for the selected request. Each run shows its timestamp, outcome, duration, request snapshot, and response body. Expand, collapse, or copy the snapshot and response body, and open **Headers and request details** for more metadata.
+- Right-click a run to delete it or choose **Clear History…** to clear runs for the selected request. Runs still pending when the app closes are marked interrupted on the next launch.
+
+### Customize the workspace
+
+- Toggle **Dark Mode** in RESTmate’s settings. Drag the dividers to resize the sidebar and response pane, or double-click a divider to restore its default size. A focused divider also responds to arrow keys.
+
+| Shortcut | Action |
+| --- | --- |
+| ⌘N | New request |
+| ⌘S | Save request |
+| ⌘D | Duplicate request |
+| ⌘Return | Send request |
+| ⌘+ / ⌘− / ⌘0 | Increase, decrease, or reset the app’s font size |
 
 ## Pre-request scripts
 
